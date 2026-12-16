@@ -396,33 +396,36 @@ class _AccountScreenState extends State<AccountScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  option['title']!,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
-                                    fontFamily: 'Poppins',
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    option['title']!,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                      fontFamily: 'Poppins',
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  option['subtitle']!,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.normal,
-                                    color: Color(0xFF666666),
-                                    fontFamily: 'Poppins',
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    option['subtitle']!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.normal,
+                                      color: Color(0xFF666666),
+                                      fontFamily: 'Poppins',
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 12),
                             // Custom Animated Switch Toggle
                             GestureDetector(
-                              onTap: () async {
+                              onTap: () {
                                 setModalState(() {
                                   _selectedQuality = option['title']!;
                                   _selectedQualityResolution = option['subtitle']!;
@@ -484,31 +487,34 @@ class _AccountScreenState extends State<AccountScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  subtitle,
+                  title,
                   style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF666666),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
                     fontFamily: 'Poppins',
                   ),
                 ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF666666),
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
+          const SizedBox(width: 12),
           const Icon(
             Icons.arrow_forward_rounded,
             color: primaryColor,
@@ -528,15 +534,18 @@ class _AccountScreenState extends State<AccountScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-            fontFamily: 'Poppins',
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.black87,
+              fontFamily: 'Poppins',
+            ),
           ),
         ),
+        const SizedBox(width: 12),
         Transform.scale(
           scale: 0.85,
           child: Switch(

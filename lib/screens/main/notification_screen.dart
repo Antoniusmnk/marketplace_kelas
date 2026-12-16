@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class NotificationScreen extends StatelessWidget {
-  const NotificationScreen({super.key});
+  final ValueChanged<int>? onNavigateTab;
+
+  const NotificationScreen({super.key, this.onNavigateTab});
 
   static const Color primaryColor = Color(0xFF800E13);
 
@@ -117,8 +119,9 @@ class NotificationScreen extends StatelessWidget {
         child: BottomNavigationBar(
           currentIndex: 0,
           onTap: (index) {
-            if (index == 0) {
-              Navigator.pop(context);
+            Navigator.pop(context);
+            if (index != 0) {
+              onNavigateTab?.call(index);
             }
           },
           type: BottomNavigationBarType.fixed,

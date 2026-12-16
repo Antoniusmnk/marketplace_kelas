@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../data/courses_data.dart';
 import '../../../models/course_model.dart';
+import '../payment_methods_screen.dart';
 import '../purchase_loading_screen.dart';
 
 class BuyNowBottomSheet extends StatelessWidget {
@@ -94,7 +95,30 @@ class BuyNowBottomSheet extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
+
+            // 2.5 Link Lihat semua metode
+            InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => PaymentMethodsScreen(course: course),
+                  ),
+                );
+              },
+              child: const Text(
+                'Lihat semua metode',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 20),
 
             // 3. Baris Metode Pembayaran: Dana
             Row(
@@ -168,10 +192,14 @@ class BuyNowBottomSheet extends StatelessWidget {
                 onPressed: () {
                   if (course != null) {
                     addPurchasedCourse(course!);
+                  } else {
+                    for (final item in List<CourseModel>.from(cartCourses)) {
+                      addPurchasedCourse(item);
+                    }
                   }
-                  Navigator.pop(context); // Tutup bottom sheet
-                  Navigator.push(
-                    context,
+                  final navigator = Navigator.of(context);
+                  navigator.pop(); // Tutup bottom sheet
+                  navigator.push(
                     MaterialPageRoute(
                       builder: (_) => PurchaseLoadingScreen(course: course),
                     ),

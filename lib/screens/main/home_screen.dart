@@ -60,7 +60,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Widget bodyContent;
     if (_currentBottomIndex == 1) {
-      bodyContent = const SearchScreen();
+      bodyContent = SearchScreen(
+        onTabChange: (targetIndex) {
+          setState(() {
+            _currentBottomIndex = targetIndex;
+          });
+        },
+      );
     } else if (_currentBottomIndex == 2) {
       bodyContent = const CourseScreen();
     } else if (_currentBottomIndex == 3) {
@@ -227,7 +233,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const NotificationScreen(),
+                      builder: (_) => NotificationScreen(
+                        onNavigateTab: (targetIndex) {
+                          setState(() {
+                            _currentBottomIndex = targetIndex;
+                          });
+                        },
+                      ),
                     ),
                   );
                 },
@@ -473,8 +485,11 @@ class _HomeScreenState extends State<HomeScreen> {
               topRight: Radius.circular(24),
             ),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: Column(
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -554,6 +569,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ],
+          ),
+            ),
           ),
         );
       },
