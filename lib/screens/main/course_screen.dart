@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/courses_data.dart';
 import '../../models/course_model.dart';
+import '../../widgets/course_thumbnail.dart';
 import '../courses/course_detail_screen.dart';
 
 class CourseScreen extends StatefulWidget {
@@ -267,21 +268,13 @@ class _CourseScreenState extends State<CourseScreen> {
             // Thumbnail Kursus
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                course.thumbnailAsset,
+              child: CourseThumbnail(
+                thumbnailUrl: course.thumbnailUrl,
+                thumbnailAsset: course.thumbnailAsset,
                 width: 88,
                 height: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: 88,
-                  height: 64,
-                  color: Colors.grey.shade200,
-                  child: const Icon(
-                    Icons.play_circle_outline,
-                    color: primaryColor,
-                    size: 30,
-                  ),
-                ),
+                fallbackIcon: Icons.play_circle_outline,
+                fallbackIconSize: 30,
               ),
             ),
             const SizedBox(width: 12),

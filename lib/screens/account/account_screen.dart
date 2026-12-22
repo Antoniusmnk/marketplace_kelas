@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_config.dart';
 import 'customer_service_screen.dart';
 import 'full_profile_screen.dart';
 import '../auth/login_screen.dart';
@@ -21,7 +22,7 @@ class _AccountScreenState extends State<AccountScreen> {
   static const Color primaryColor = Color(0xFF800E13);
 
   // Data Profil Pengguna
-  String _userName = 'Budiono Siregar';
+  String _userName = ApiConfig.userName;
   String _userPhone = '0123456789';
 
   // Status Switch Toggle

@@ -110,6 +110,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           avatarAsset: instructor['avatar']!,
                           initialInstructorMessage: instructor['message']!,
                           initialUserMessage: instructor['user_reply']!,
+                          partnerId: int.tryParse(instructor['partner_id'] ?? ''),
                         ),
                       ),
                     ).then((_) {

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/courses_data.dart';
 import '../../models/course_model.dart';
+import '../../services/nexa_api_service.dart';
+import '../../widgets/course_thumbnail.dart';
 import '../main/chat_detail_screen.dart';
 import 'widgets/cart_success_bottom_sheet.dart';
 import 'widgets/buy_now_bottom_sheet.dart';
@@ -25,9 +27,64 @@ class CourseDetailScreen extends StatefulWidget {
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   static const Color primaryColor = Color(0xFF800E13);
   bool _isFavorite = false;
+  late List<CourseReview> _reviews;
+  late double _rating;
+  int _selectedStars = 5;
+  bool _submittingReview = false;
+  final TextEditingController _reviewController = TextEditingController();
 
   bool get _isPurchased =>
       widget.isPurchased || isCoursePurchased(widget.course.id, widget.course.title);
+
+  @override
+  void initState() {
+    super.initState();
+    _reviews = List<CourseReview>.from(widget.course.reviews);
+    _rating = widget.course.rating;
+    _loadRemoteDetail();
+  }
+
+  @override
+  void dispose() {
+    _reviewController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadRemoteDetail() async {
+    final bid = widget.course.backendId;
+    if (bid == null) return;
+    final fresh = await NexaApiService.fetchCourseDetail(bid);
+    if (!mounted || fresh == null) return;
+    setState(() {
+      _reviews = fresh.reviews;
+      _rating = fresh.rating;
+    });
+  }
+
+  Future<void> _submitReview() async {
+    final bid = widget.course.backendId;
+    if (bid == null || _submittingReview) return;
+    setState(() => _submittingReview = true);
+    final ok = await NexaApiService.submitReview(
+      courseId: bid,
+      rating: _selectedStars,
+      comment: _reviewController.text,
+    );
+    if (!mounted) return;
+    setState(() => _submittingReview = false);
+    if (ok) {
+      _reviewController.clear();
+      await _loadRemoteDetail();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ulasan berhasil dikirim!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal mengirim ulasan.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,7 +175,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             ),
                             recognizer: TapGestureRecognizer()
                               ..onTap = () {
-                                addChatInstructor(name: widget.course.instructor);
+                                addChatInstructor(
+                                  name: widget.course.instructor,
+                                  partnerId: widget.course.instructorId,
+                                );
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -234,16 +294,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         width: double.infinity,
         height: 195,
         color: Colors.grey.shade200,
-        child: Image.asset(
-          widget.course.thumbnailAsset,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Center(
-            child: Icon(
-              Icons.image_outlined,
-              size: 64,
-              color: Colors.grey.shade400,
-            ),
-          ),
+        child: CourseThumbnail(
+          thumbnailUrl: widget.course.thumbnailUrl,
+          thumbnailAsset: widget.course.thumbnailAsset,
+          width: double.infinity,
+          height: 195,
+          fallbackIcon: Icons.image_outlined,
+          fallbackIconSize: 64,
         ),
       ),
     );
@@ -308,7 +365,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             height: 44,
             child: OutlinedButton(
               onPressed: () {
-                addToCart(widget.course);
+                NexaApiService.syncAddToCart(widget.course);
                 CartSuccessBottomSheet.show(context);
               },
               style: OutlinedButton.styleFrom(
@@ -478,24 +535,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     );
   }
 
-  // --- Section: Masukan (Rating Breakdown & Ulasan) ---
+  // --- Section: Masukan (Rating Breakdown & Ulasan dari MySQL) ---
   Widget _buildReviewSection() {
-    final reviews = widget.course.reviews.isNotEmpty
-        ? widget.course.reviews
-        : const [
-            CourseReview(
-              userName: 'Kakashi Hatake',
-              rating: 5.0,
-              comment: 'Kursusnya Menarik.',
-            ),
-          ];
+    final star5Pct = _reviews.isEmpty
+        ? 0.0
+        : _reviews.where((r) => r.rating >= 4.5).length / _reviews.length;
+    final star4Pct = _reviews.isEmpty
+        ? 0.0
+        : _reviews.where((r) => r.rating >= 3.5 && r.rating < 4.5).length /
+            _reviews.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Masukan',
-          style: TextStyle(
+        Text(
+          'Masukan (${_rating.toStringAsFixed(1)} ★ • ${_reviews.length} ulasan)',
+          style: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
             color: Colors.black,
@@ -504,16 +559,99 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Diagram Batang Persentase Rating 80%
-        _buildRatingBar(percentage: 0.8, starCount: 5, label: '80%'),
+        _buildRatingBar(
+          percentage: star5Pct,
+          starCount: 5,
+          label: '${(star5Pct * 100).round()}%',
+        ),
         const SizedBox(height: 8),
 
-        // Diagram Batang Persentase Rating 60%
-        _buildRatingBar(percentage: 0.6, starCount: 4, label: '60%'),
+        _buildRatingBar(
+          percentage: star4Pct,
+          starCount: 4,
+          label: '${(star4Pct * 100).round()}%',
+        ),
         const SizedBox(height: 18),
 
-        // Ulasan Pengguna
-        ...reviews.map((rev) {
+        if (_isPurchased && widget.course.backendId != null) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            margin: const EdgeInsets.only(bottom: 18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Beri Ulasan Kamu',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: List.generate(5, (idx) {
+                    final star = idx + 1;
+                    return IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                      icon: Icon(
+                        Icons.star,
+                        color: star <= _selectedStars
+                            ? const Color(0xFFFFC107)
+                            : const Color(0xFFD6D6D6),
+                      ),
+                      onPressed: () => setState(() => _selectedStars = star),
+                    );
+                  }),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _reviewController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    hintText: 'Tulis pendapatmu tentang kursus ini...',
+                    hintStyle: TextStyle(fontSize: 12.5, fontFamily: 'Poppins'),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    onPressed: _submittingReview ? null : _submitReview,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: Text(
+                      _submittingReview ? 'Mengirim...' : 'Kirim Ulasan',
+                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 12.5),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        if (_reviews.isEmpty)
+          const Text(
+            'Belum ada ulasan untuk kursus ini.',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Color(0xFF666666),
+              fontFamily: 'Poppins',
+            ),
+          )
+        else
+          ..._reviews.map((rev) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 12.0),
             child: Column(
@@ -541,15 +679,17 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     );
                   }),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  rev.comment,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF333333),
-                    fontFamily: 'Poppins',
+                if (rev.comment.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    rev.comment,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF333333),
+                      fontFamily: 'Poppins',
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           );

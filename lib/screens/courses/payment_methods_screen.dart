@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/courses_data.dart';
 import '../../models/course_model.dart';
+import '../../services/nexa_api_service.dart';
 import 'purchase_loading_screen.dart';
 
 class PaymentMethodsScreen extends StatefulWidget {
@@ -15,6 +16,79 @@ class PaymentMethodsScreen extends StatefulWidget {
 class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   static const Color primaryColor = Color(0xFF800E13);
   int _selectedIndex = 0;
+  bool _isSubmitting = false;
+
+  Future<void> _handleCheckout() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
+    final methodType = _methods[_selectedIndex]['type'] as String;
+    final res = await NexaApiService.checkoutAndPay(
+      singleCourse: widget.course,
+      paymentMethod: methodType,
+    );
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (!res.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.message, style: const TextStyle(fontFamily: 'Poppins')),
+          backgroundColor: const Color(0xFFB00020),
+        ),
+      );
+      return;
+    }
+
+    if (res.paymentMode == 'midtrans' && res.orderCode != null) {
+      final paid = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => AlertDialog(
+          title: const Text('Menunggu Pembayaran Midtrans',
+              style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold, fontSize: 16)),
+          content: Text(
+            'Order ${res.orderCode} sudah dibuat. Setelah menyelesaikan pembayaran di Midtrans, tekan "Cek Status Pembayaran".',
+            style: const TextStyle(fontFamily: 'Poppins', fontSize: 13),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogCtx, false),
+              child: const Text('Nanti', style: TextStyle(fontFamily: 'Poppins')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: primaryColor, foregroundColor: Colors.white),
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final status = await NexaApiService.checkOrderStatus(res.orderCode!);
+                if (!dialogCtx.mounted) return;
+                if (status == 'paid') {
+                  Navigator.pop(dialogCtx, true);
+                } else {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Status pembayaran saat ini: ${status ?? "pending"}',
+                          style: const TextStyle(fontFamily: 'Poppins')),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Cek Status Pembayaran', style: TextStyle(fontFamily: 'Poppins')),
+            ),
+          ],
+        ),
+      );
+      if (paid != true || !mounted) return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PurchaseLoadingScreen(course: widget.course),
+      ),
+    );
+  }
 
   final List<Map<String, dynamic>> _methods = [
     {
@@ -235,21 +309,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: () {
-                    if (widget.course != null) {
-                      addPurchasedCourse(widget.course!);
-                    } else {
-                      for (final item in List<CourseModel>.from(cartCourses)) {
-                        addPurchasedCourse(item);
-                      }
-                    }
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PurchaseLoadingScreen(course: widget.course),
-                      ),
-                    );
-                  },
+                  onPressed: _isSubmitting ? null : _handleCheckout,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryColor,
                     foregroundColor: Colors.white,

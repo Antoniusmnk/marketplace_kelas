@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/courses_data.dart';
 import '../../models/course_model.dart';
+import '../../services/nexa_api_service.dart';
+import '../../widgets/course_thumbnail.dart';
 import '../courses/course_detail_screen.dart';
 import '../courses/widgets/buy_now_bottom_sheet.dart';
 import 'purchase_history_screen.dart';
@@ -206,43 +208,52 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
 
                     const SizedBox(height: 14),
 
-                    // Banner Slider Horizontal
-                    SizedBox(
-                      height: 148,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: popularBanners.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(width: 14),
-                        itemBuilder: (context, index) {
-                          final item = popularBanners[index];
-                          return InkWell(
-                            onTap: () {
-                              final course = getCourseById(item['id']!) ??
-                                  findOrCreateCourse(item, 'Akademik');
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => CourseDetailScreen(course: course),
-                                ),
-                              ).then((_) {
-                                if (mounted) setState(() {});
-                              });
-                            },
-                            borderRadius: BorderRadius.circular(14),
-                            child: ClipRRect(
+                    // Banner Slider Horizontal dari MySQL
+                    if (allCourses.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 20),
+                        child: Text(
+                          'Belum ada kursus tersedia.',
+                          style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontFamily: 'Poppins'),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 148,
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: allCourses.take(5).length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(width: 14),
+                          itemBuilder: (context, index) {
+                            final course = allCourses[index];
+                            return InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CourseDetailScreen(course: course),
+                                  ),
+                                ).then((_) {
+                                  if (mounted) setState(() {});
+                                });
+                              },
                               borderRadius: BorderRadius.circular(14),
-                              child: Image.asset(
-                                item['image']!,
-                                fit: BoxFit.cover,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: CourseThumbnail(
+                                  thumbnailUrl: course.thumbnailUrl,
+                                  thumbnailAsset: course.thumbnailAsset,
+                                  width: 220,
+                                  height: 148,
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
 
                     const SizedBox(height: 40),
                   ],
@@ -275,21 +286,11 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
           borderRadius: BorderRadius.circular(10),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              course.thumbnailAsset,
+            child: CourseThumbnail(
+              thumbnailUrl: course.thumbnailUrl,
+              thumbnailAsset: course.thumbnailAsset,
               width: 90,
               height: 90,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 90,
-                height: 90,
-                color: Colors.grey.shade200,
-                child: const Icon(
-                  Icons.menu_book,
-                  color: primaryColor,
-                  size: 32,
-                ),
-              ),
             ),
           ),
         ),
@@ -372,7 +373,7 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
                       InkWell(
                         onTap: () {
                           setState(() {
-                            removeFromCart(course);
+                            NexaApiService.syncRemoveFromCart(course);
                           });
                         },
                         borderRadius: BorderRadius.circular(6),

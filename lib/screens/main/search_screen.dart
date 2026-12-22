@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../data/courses_data.dart';
+import '../../models/course_model.dart';
+import '../../widgets/course_thumbnail.dart';
 import '../courses/course_detail_screen.dart';
 import 'popular_courses_screen.dart';
 
@@ -18,9 +20,10 @@ class _SearchScreenState extends State<SearchScreen> {
   static const Color primaryColor = Color(0xFF800E13);
 
   final List<String> _trending = [
+    'Flutter',
+    'Laravel',
     'Python',
-    'Bahasa Inggris',
-    'excel',
+    'Excel',
     'Matematika',
   ];
 
@@ -28,6 +31,16 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  List<CourseModel> get _searchResults {
+    final q = _searchController.text.trim().toLowerCase();
+    if (q.isEmpty) return allCourses;
+    return allCourses.where((c) {
+      return c.title.toLowerCase().contains(q) ||
+          c.instructor.toLowerCase().contains(q) ||
+          c.category.toLowerCase().contains(q);
+    }).toList();
   }
 
   @override
@@ -40,16 +53,16 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
     );
 
+    final query = _searchController.text.trim();
+    final results = _searchResults;
+
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
-            // 1. Header Marun dengan Search Bar Melengkung
             _buildHeaderSearch(),
-
-            // 2. Konten Halaman yang Bisa di-Scroll
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -57,26 +70,15 @@ class _SearchScreenState extends State<SearchScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 20),
-
-                    // Trending Search
                     _buildSectionTitle('Trending Search'),
                     const SizedBox(height: 12),
                     _buildTrendingChips(),
-
                     const SizedBox(height: 24),
-
-                    // Rekomendasi (Banner Horizontal)
-                    _buildSectionTitle('Rekomendasi'),
+                    _buildSectionTitle(
+                      query.isEmpty ? 'Kursus Tersedia' : 'Hasil Pencarian "$query"',
+                    ),
                     const SizedBox(height: 12),
-                    _buildRecommendationBanners(),
-
-                    const SizedBox(height: 24),
-
-                    // Rekomendasi Kursus (Horizontal dengan tombol Lainnya)
-                    _buildSectionTitle('Rekomendasi Kursus'),
-                    const SizedBox(height: 12),
-                    _buildCourseRecommendations(),
-
+                    _buildCourseResults(results),
                     const SizedBox(height: 40),
                   ],
                 ),
@@ -88,7 +90,6 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  // --- Header Marun dengan Search Bar ---
   Widget _buildHeaderSearch() {
     return Container(
       width: double.infinity,
@@ -114,24 +115,20 @@ class _SearchScreenState extends State<SearchScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Row(
           children: [
-            const Icon(
-              Icons.search_rounded,
-              color: Colors.black87,
-              size: 22,
-            ),
+            const Icon(Icons.search_rounded, color: Colors.black87, size: 22),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
                 controller: _searchController,
-                autofocus: true,
+                onChanged: (_) => setState(() {}),
                 style: const TextStyle(
                   fontSize: 13,
                   color: Colors.black87,
                   fontFamily: 'Poppins',
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Mau cari sesuatu?',
-                  hintStyle: TextStyle(
+                  hintStyle: const TextStyle(
                     fontSize: 13,
                     color: Colors.grey,
                     fontFamily: 'Poppins',
@@ -139,6 +136,15 @@ class _SearchScreenState extends State<SearchScreen> {
                   border: InputBorder.none,
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
+                  suffixIcon: _searchController.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        )
+                      : null,
                 ),
               ),
             ),
@@ -148,7 +154,6 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  // --- Judul Seksi ---
   Widget _buildSectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -164,7 +169,6 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  // --- Trending Search Chips ---
   Widget _buildTrendingChips() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -202,88 +206,30 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  // --- Banner Rekomendasi (Scroll Horizontal) ---
-  Widget _buildRecommendationBanners() {
-    final bannerCourses = [
-      {
-        'title': 'Privat Matematika Profesional',
-        'image': 'assets/images/banner_kursus_matematika.png',
-      },
-      {
-        'title': 'Kimia Versi Mudah Paham',
-        'image': 'assets/images/banner_kursus_kimia.png',
-      },
-      {
-        'title': 'Kursus Bahasa Inggris',
-        'image': 'assets/images/banner_kursus_inggris.png',
-      },
-    ];
+  Widget _buildCourseResults(List<CourseModel> courses) {
+    if (courses.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Text(
+          'Kursus belum ditemukan. Coba kata kunci lain atau tunggu instruktur menambahkan kelas.',
+          style: TextStyle(
+            fontSize: 13,
+            color: Color(0xFF666666),
+            fontFamily: 'Poppins',
+          ),
+        ),
+      );
+    }
 
     return SizedBox(
-      height: 148,
+      height: 185,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        itemCount: bannerCourses.length,
+        itemCount: courses.length + 1,
         separatorBuilder: (context, index) => const SizedBox(width: 14),
         itemBuilder: (context, index) {
-          final item = bannerCourses[index];
-          return InkWell(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CourseDetailScreen(
-                    course: findOrCreateCourse(item, 'Akademik'),
-                  ),
-                ),
-              );
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Image.asset(
-                item['image']!,
-                fit: BoxFit.cover,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  // --- Rekomendasi Kursus ---
-  Widget _buildCourseRecommendations() {
-    final courses = [
-      {
-        'title': 'Belajar Pemrograman Python',
-        'author': 'Programmer Zaman Now',
-        'image': 'assets/images/banner_populer_python.png',
-      },
-      {
-        'title': 'Belajar Photoshop Untuk Pemula',
-        'author': 'Adil',
-        'image': 'assets/images/banner_populer_photoshop.png',
-      },
-      {
-        'title': 'Excel Untuk Data Analys',
-        'author': 'HaloTech academy',
-        'image': 'assets/images/banner_populer_excel.png',
-      },
-    ];
-
-    return SizedBox(
-      height: 165,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: courses.length + 1, // +1 untuk kartu 'Lainnya' merah
-        separatorBuilder: (context, index) => const SizedBox(width: 14),
-        itemBuilder: (context, index) {
-          // Kartu Terakhir: Box Merah 'Lainnya' persis sesuai Figma
           if (index == courses.length) {
             return InkWell(
               onTap: () {
@@ -317,77 +263,88 @@ class _SearchScreenState extends State<SearchScreen> {
             );
           }
 
-          final c = courses[index];
+          final course = courses[index];
           return InkWell(
             onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => CourseDetailScreen(
-                    course: findOrCreateCourse(c, 'Populer'),
-                  ),
+                  builder: (_) => CourseDetailScreen(course: course),
                 ),
-              );
+              ).then((_) {
+                if (mounted) setState(() {});
+              });
             },
             borderRadius: BorderRadius.circular(12),
             child: Container(
-              width: 145,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  child: Image.asset(
-                    c['image']!,
-                    width: 145,
-                    height: 75,
-                    fit: BoxFit.cover,
+              width: 150,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        c['title']!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                          height: 1.2,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        c['author']!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: Colors.grey.shade600,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ],
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(12)),
+                    child: CourseThumbnail(
+                      thumbnailUrl: course.thumbnailUrl,
+                      thumbnailAsset: course.thumbnailAsset,
+                      width: 150,
+                      height: 80,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          course.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            fontFamily: 'Poppins',
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          course.instructor,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey.shade600,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          course.price == 0 ? 'Gratis' : course.formattedPrice,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.bold,
+                            color: primaryColor,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },

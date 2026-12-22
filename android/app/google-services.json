@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "25115613459",
+    "project_id": "nexa-course",
+    "storage_bucket": "nexa-course.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:25115613459:android:c4605eb4c75aba2844a2e6",
+        "android_client_info": {
+          "package_name": "com.example.marketplace_kelas"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "25115613459-4lst8dn0t4qiu61qko84ihdhnasqqo8a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASzjOkd9XN8KdSG2LmiLEeNLTGXwehiVU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "25115613459-4lst8dn0t4qiu61qko84ihdhnasqqo8a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

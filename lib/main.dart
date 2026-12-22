@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'screens/auth/splash_screen.dart';
+import 'services/api_config.dart';
+import 'services/firebase_auth_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await FirebaseAuthService.initialize();
   runApp(const NexaApp());
 }
 
@@ -14,6 +18,7 @@ class NexaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Nexa',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: ApiConfig.messengerKey,
       theme: ThemeData(
         fontFamily: 'Poppins',
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF800E13)),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/firebase_auth_service.dart';
+import '../../services/nexa_api_service.dart';
 import '../../widgets/auth_dialogs.dart';
 import '../../widgets/nexa_logo.dart';
 import 'loading_screen.dart';
@@ -16,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -24,7 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
     final email = _emailController.text.trim();
     final pass = _passwordController.text;
 
@@ -33,11 +37,62 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
+    setState(() => _isLoading = true);
+    final res = await FirebaseAuthService.loginWithEmail(
+      email: email,
+      password: pass,
+    );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!res.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.message, style: const TextStyle(fontFamily: 'Poppins')),
+          backgroundColor: const Color(0xFFB00020),
+        ),
+      );
+      return;
+    }
+
+    await NexaApiService.syncAll();
+    if (!mounted) return;
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => const LoadingScreen(
-          duration: Duration(milliseconds: 2500),
+          duration: Duration(milliseconds: 1200),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleGoogleLogin() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+    final res = await FirebaseAuthService.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!res.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res.message, style: const TextStyle(fontFamily: 'Poppins')),
+          backgroundColor: const Color(0xFFB00020),
+        ),
+      );
+      return;
+    }
+
+    await NexaApiService.syncAll();
+    if (!mounted) return;
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoadingScreen(
+          duration: Duration(milliseconds: 1200),
         ),
       ),
     );
@@ -187,12 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   _buildSocialButton(
                                     imagePath: 'assets/images/icon_social_google.png',
-                                    onTap: () {
-                                      AuthDialogs.showSocialLogin(
-                                        context: context,
-                                        imageAsset: 'assets/images/popup_login_google.png',
-                                      );
-                                    },
+                                    onTap: _handleGoogleLogin,
                                   ),
                                   const SizedBox(width: 16),
                                   _buildSocialButton(

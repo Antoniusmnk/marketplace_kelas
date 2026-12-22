@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_config.dart';
+import '../../services/nexa_api_service.dart';
 import 'home_screen.dart';
 
 class ChatMessage {
@@ -14,6 +16,7 @@ class ChatDetailScreen extends StatefulWidget {
   final String avatarAsset;
   final String initialInstructorMessage;
   final String initialUserMessage;
+  final int? partnerId;
 
   const ChatDetailScreen({
     super.key,
@@ -21,6 +24,7 @@ class ChatDetailScreen extends StatefulWidget {
     required this.avatarAsset,
     required this.initialInstructorMessage,
     required this.initialUserMessage,
+    this.partnerId,
   });
 
   @override
@@ -40,6 +44,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       ChatMessage(text: widget.initialInstructorMessage, isUser: false),
       ChatMessage(text: widget.initialUserMessage, isUser: true),
     ];
+    if (widget.partnerId != null) {
+      NexaApiService.fetchMessages(widget.partnerId!).then((remote) {
+        if (!mounted || remote.isEmpty) return;
+        setState(() {
+          _messages = remote
+              .map((m) => ChatMessage(
+                    text: (m['message'] as String?) ?? '',
+                    isUser: (m['sender_id'] as num?)?.toInt() == ApiConfig.userId,
+                  ))
+              .toList();
+        });
+      });
+    }
   }
 
   @override
@@ -57,6 +74,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       _messages.add(ChatMessage(text: text, isUser: true));
     });
     _controller.clear();
+
+    if (widget.partnerId != null) {
+      NexaApiService.sendMessage(
+        receiverId: widget.partnerId!,
+        message: text,
+      );
+    }
 
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollController.hasClients) {

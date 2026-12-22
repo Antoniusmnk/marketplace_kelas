@@ -12,6 +12,8 @@ class CourseReview {
 
 class CourseModel {
   final String id;
+  final int? backendId;
+  final int? instructorId;
   final String title;
   final String? headerTitle;
   final String category;
@@ -20,6 +22,8 @@ class CourseModel {
   final int price;
   final double rating;
   final String thumbnailAsset;
+  final String? thumbnailUrl;
+  final String? materialUrl;
   final List<String> whatYouWillLearn;
   final List<String> includes;
   final String description;
@@ -27,6 +31,8 @@ class CourseModel {
 
   const CourseModel({
     required this.id,
+    this.backendId,
+    this.instructorId,
     required this.title,
     this.headerTitle,
     required this.category,
@@ -35,6 +41,8 @@ class CourseModel {
     required this.price,
     required this.rating,
     required this.thumbnailAsset,
+    this.thumbnailUrl,
+    this.materialUrl,
     this.whatYouWillLearn = const [],
     this.includes = const [
       'Video Pendukung',

@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_config.dart';
+import '../../services/nexa_api_service.dart';
 import '../../widgets/nexa_logo.dart';
+import '../main/home_screen.dart';
 import 'register_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -35,13 +38,20 @@ class _SplashScreenState extends State<SplashScreen> {
     });
   }
 
-  void _navigateToNext() {
+  Future<void> _navigateToNext() async {
     _timer?.cancel();
+    if (!mounted) return;
+    final hasSession =
+        widget.nextScreen == null && ApiConfig.token != null && ApiConfig.token!.isNotEmpty;
+    if (hasSession) {
+      await NexaApiService.syncAll();
+    }
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => widget.nextScreen ?? const RegisterScreen(),
+        builder: (_) =>
+            widget.nextScreen ?? (hasSession ? const HomeScreen() : const RegisterScreen()),
       ),
     );
   }
