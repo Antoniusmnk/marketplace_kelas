@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../services/api_config.dart';
+import '../../services/nexa_api_service.dart';
 
 class FullProfileScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -23,8 +25,14 @@ class FullProfileScreen extends StatefulWidget {
 
 class _FullProfileScreenState extends State<FullProfileScreen> {
   static const Color primaryColor = Color(0xFF800E13);
+  static const Color _pageBg = Color(0xFFF7F5F5);
+  static const Color _blushBg = Color(0xFFFBEFEF);
+  static const Color _textDark = Color(0xFF1F1F1F);
+  static const Color _labelGrey = Color(0xFF757575);
+  static const Color _dividerColor = Color(0xFFEEEEEE);
 
   bool _isEditing = false;
+  bool _isSaving = false;
   late String _savedName;
   late String _savedPhone;
   late String _savedEmail;
@@ -36,9 +44,21 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _savedName = widget.initialName;
-    _savedPhone = widget.initialPhone;
-    _savedEmail = widget.initialEmail;
+    _savedName = widget.initialName.trim().isNotEmpty
+        ? widget.initialName.trim()
+        : (ApiConfig.userName.isNotEmpty
+            ? ApiConfig.userName
+            : 'Budiono Siregar');
+    _savedPhone = widget.initialPhone.trim().isNotEmpty
+        ? widget.initialPhone.trim()
+        : (ApiConfig.userPhone.isNotEmpty
+            ? ApiConfig.userPhone
+            : '0123456789');
+    _savedEmail = widget.initialEmail.trim().isNotEmpty
+        ? widget.initialEmail.trim()
+        : (ApiConfig.userEmail.isNotEmpty
+            ? ApiConfig.userEmail
+            : 'Budiono@gmail.com');
 
     _nameController = TextEditingController(text: _savedName);
     _phoneController = TextEditingController(text: _savedPhone);
@@ -53,6 +73,59 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
     super.dispose();
   }
 
+  String _initials(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'PL';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  Future<void> _saveProfile() async {
+    if (_isSaving) return;
+    final newName = _nameController.text.trim();
+    final newPhone = _phoneController.text.trim();
+
+    if (newName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Nama lengkap tidak boleh kosong.',
+            style: TextStyle(fontFamily: 'Poppins'),
+          ),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    await NexaApiService.updateProfile(name: newName, phone: newPhone);
+    if (!mounted) return;
+
+    setState(() {
+      _savedName = newName;
+      _savedPhone = newPhone;
+      _isEditing = false;
+      _isSaving = false;
+    });
+
+    widget.onProfileUpdated?.call(_savedName, _savedPhone);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Profil berhasil disimpan!',
+          style: TextStyle(fontFamily: 'Poppins'),
+        ),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(
@@ -64,34 +137,28 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
+      backgroundColor: _pageBg,
       body: SafeArea(
         top: false,
         child: Column(
           children: [
-            // 1. Header Marun Polos di bagian atas (Top Rounded)
+            // 1. Header Marun Flat dengan Tombol Kembali & Judul
             Container(
               width: double.infinity,
-              height: MediaQuery.of(context).padding.top + 45,
-              decoration: const BoxDecoration(
-                color: primaryColor,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
+              color: primaryColor,
+              padding: EdgeInsets.fromLTRB(
+                10,
+                MediaQuery.of(context).padding.top + 12,
+                20,
+                16,
               ),
-            ),
-
-            // 2. Bar Judul dengan Tombol Kembali
-            Padding(
-              padding: const EdgeInsets.only(left: 8, right: 20, top: 12, bottom: 8),
               child: Row(
                 children: [
                   IconButton(
                     icon: const Icon(
                       Icons.arrow_back,
-                      color: primaryColor,
-                      size: 24,
+                      color: Colors.white,
+                      size: 22,
                     ),
                     onPressed: () {
                       if (_isEditing) {
@@ -113,8 +180,8 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                     'Profil Lengkap',
                     style: TextStyle(
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
                       fontFamily: 'Poppins',
                     ),
                   ),
@@ -122,111 +189,139 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
               ),
             ),
 
-            // 3. Konten Profil yang Dapat Di-scroll
+            // 2. Konten Profil yang Dapat Di-scroll
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 10),
-
-                    // Avatar & Info Pengguna
+                    // Avatar Inisial Blush, Nama & Badge Pelajar
                     Center(
                       child: Column(
                         children: [
-                          Image.asset(
-                            'assets/images/icon_profile_maroon.png',
-                            width: 82,
-                            height: 82,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Container(
-                              width: 82,
-                              height: 82,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: primaryColor, width: 3.5),
-                              ),
-                              child: const Icon(
-                                Icons.person_outline_rounded,
-                                size: 50,
+                          Container(
+                            width: 88,
+                            height: 88,
+                            decoration: const BoxDecoration(
+                              color: _blushBg,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              _initials(_savedName),
+                              style: const TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
                                 color: primaryColor,
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 16),
                           Text(
                             _savedName,
+                            textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: _textDark,
                               fontFamily: 'Poppins',
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Pelajar',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: primaryColor,
-                              fontFamily: 'Poppins',
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _blushBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Pelajar',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: primaryColor,
+                                fontFamily: 'Poppins',
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
 
-                    // Field 1: Nama Lengkap (Editable saat edit mode)
-                    _buildField(
-                      label: 'Nama Lengkap',
-                      controller: _nameController,
-                      isEditable: true,
+                    // Kartu Info Putih dengan Divider Tipis
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildCardRow(
+                            label: 'Nama lengkap',
+                            controller: _nameController,
+                            isEditable: true,
+                          ),
+                          const Divider(
+                            height: 24,
+                            thickness: 1,
+                            color: _dividerColor,
+                          ),
+                          _buildCardRow(
+                            label: 'No. HP',
+                            controller: _phoneController,
+                            isEditable: true,
+                            keyboardType: TextInputType.phone,
+                          ),
+                          const Divider(
+                            height: 24,
+                            thickness: 1,
+                            color: _dividerColor,
+                          ),
+                          _buildCardRow(
+                            label: 'Email',
+                            controller: _emailController,
+                            isEditable: false,
+                          ),
+                        ],
+                      ),
                     ),
-
-                    const SizedBox(height: 20),
-
-                    // Field 2: No. HP (Editable saat edit mode)
-                    _buildField(
-                      label: 'No. HP',
-                      controller: _phoneController,
-                      isEditable: true,
-                      keyboardType: TextInputType.phone,
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Field 3: Email (Tidak bisa diedit sesuai kebutuhan)
-                    _buildField(
-                      label: 'Email',
-                      controller: _emailController,
-                      isEditable: false,
-                    ),
-
-                    const SizedBox(height: 36),
-
-                    // Bagian Tombol Aksi (Edit Profil ATAU Batal & Simpan)
-                    _buildActionButtons(),
-
-                    const SizedBox(height: 40),
                   ],
                 ),
               ),
             ),
+
+            // 3. Tombol Aksi Bawah di atas Navbar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: _buildActionButtons(),
+            ),
           ],
         ),
       ),
-      // 4. Bottom Navigation Bar Tetap (Fixed / Non-scrolling, Tab Akun Aktif)
+      // 4. Bottom Navigation Bar yang Sudah Ada (Tab Akun Aktif)
       bottomNavigationBar: _buildBottomNavigationBar(context),
     );
   }
 
-  // --- Widget Field Outlined (Bisa Teks Biasa atau TextField) ---
-  Widget _buildField({
+  Widget _buildCardRow({
     required String label,
     required TextEditingController controller,
     bool isEditable = false,
@@ -240,182 +335,148 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+            fontSize: 12,
+            fontWeight: FontWeight.w400,
+            color: _labelGrey,
             fontFamily: 'Poppins',
           ),
         ),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: primaryColor, width: 1.2),
+        const SizedBox(height: 4),
+        if (canEditThisField)
+          TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: _textDark,
+              fontFamily: 'Poppins',
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: primaryColor, width: 1.4),
+              ),
+            ),
+          )
+        else
+          Text(
+            controller.text.isEmpty ? '-' : controller.text,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: _textDark,
+              fontFamily: 'Poppins',
+            ),
           ),
-          child: canEditThisField
-              ? TextField(
-                  controller: controller,
-                  keyboardType: keyboardType,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black87,
-                    fontFamily: 'Poppins',
-                  ),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 12),
-                  ),
-                )
-              : Container(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    controller.text,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black87,
-                      fontFamily: 'Poppins',
-                    ),
-                  ),
-                ),
-        ),
       ],
     );
   }
 
-  // --- Tombol Aksi Bawah: Edit Profil / (Batal & Simpan) ---
   Widget _buildActionButtons() {
     if (!_isEditing) {
-      // Tampilan Awal: Tombol Marun 'Edit Profil'
-      return Align(
-        alignment: Alignment.centerLeft,
-        child: SizedBox(
-          width: 165,
-          height: 48,
-          child: ElevatedButton(
-            onPressed: () {
-              setState(() {
-                _nameController.text = _savedName;
-                _phoneController.text = _savedPhone;
-                _isEditing = true;
-              });
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryColor,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24),
-              ),
+      return SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: ElevatedButton(
+          onPressed: () {
+            setState(() {
+              _nameController.text = _savedName;
+              _phoneController.text = _savedPhone;
+              _isEditing = true;
+            });
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: primaryColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: const Text(
-              'Edit Profil',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Poppins',
-              ),
+          ),
+          child: const Text(
+            'Edit Profil',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Poppins',
             ),
           ),
         ),
       );
     }
 
-    // Tampilan Saat Mode Edit: Tombol 'Batal' dan 'Simpan'
     return Row(
       children: [
-        // 1. Tombol Batal
         Expanded(
           child: SizedBox(
-            height: 48,
-            child: ElevatedButton(
-              onPressed: () {
-                // Kembalikan isi input ke data tersimpan awal
-                setState(() {
-                  _nameController.text = _savedName;
-                  _phoneController.text = _savedPhone;
-                  _isEditing = false;
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
+            height: 50,
+            child: OutlinedButton(
+              onPressed: _isSaving
+                  ? null
+                  : () {
+                      setState(() {
+                        _nameController.text = _savedName;
+                        _phoneController.text = _savedPhone;
+                        _isEditing = false;
+                      });
+                    },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: primaryColor,
+                side: const BorderSide(color: primaryColor, width: 1.4),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: const Text(
                 'Batal',
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                   fontFamily: 'Poppins',
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 16),
-        // 2. Tombol Simpan
+        const SizedBox(width: 14),
         Expanded(
           child: SizedBox(
-            height: 48,
+            height: 50,
             child: ElevatedButton(
-              onPressed: () {
-                final newName = _nameController.text.trim();
-                final newPhone = _phoneController.text.trim();
-
-                if (newName.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Nama lengkap tidak boleh kosong.',
-                        style: TextStyle(fontFamily: 'Poppins'),
-                      ),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-
-                setState(() {
-                  _savedName = newName;
-                  _savedPhone = newPhone;
-                  _isEditing = false;
-                });
-
-                widget.onProfileUpdated?.call(_savedName, _savedPhone);
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Profil berhasil disimpan!',
-                      style: TextStyle(fontFamily: 'Poppins'),
-                    ),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
-              },
+              onPressed: _isSaving ? null : _saveProfile,
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text(
-                'Simpan',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Poppins',
-                ),
-              ),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text(
+                      'Simpan',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
             ),
           ),
         ),

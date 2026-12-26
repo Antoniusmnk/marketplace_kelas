@@ -23,7 +23,8 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // Data Profil Pengguna
   String _userName = ApiConfig.userName;
-  String _userPhone = '0123456789';
+  String _userPhone =
+      ApiConfig.userPhone.isNotEmpty ? ApiConfig.userPhone : '0123456789';
 
   // Status Switch Toggle
   bool _wifiOnly = false;
@@ -134,6 +135,9 @@ class _AccountScreenState extends State<AccountScreen> {
                                   builder: (_) => FullProfileScreen(
                                     initialName: _userName,
                                     initialPhone: _userPhone,
+                                    initialEmail: ApiConfig.userEmail.isNotEmpty
+                                        ? ApiConfig.userEmail
+                                        : 'Budiono@gmail.com',
                                     onNavigateTab: widget.onNavigateTab,
                                     onProfileUpdated: (name, phone) {
                                       setState(() {

@@ -29,10 +29,58 @@ class NexaApiService {
     await fetchCourses();
     if (ApiConfig.token != null && ApiConfig.token!.isNotEmpty) {
       await Future.wait([
+        fetchProfile(),
         fetchEnrollments(),
         fetchCart(),
         fetchConversations(),
       ]);
+    }
+  }
+
+  static Future<void> fetchProfile() async {
+    if (ApiConfig.token == null || ApiConfig.token!.isEmpty) return;
+    try {
+      final response = await http
+          .get(
+            Uri.parse('${ApiConfig.baseUrl}/auth/me'),
+            headers: ApiConfig.headers(),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return;
+      final body = jsonDecode(response.body) as Map<String, dynamic>;
+      final user = body['user'] as Map<String, dynamic>?;
+      if (user == null) return;
+      final name = (user['name'] as String?) ?? ApiConfig.userName;
+      final phone = (user['phone'] as String?) ?? ApiConfig.userPhone;
+      final email = (user['email'] as String?) ?? ApiConfig.userEmail;
+      ApiConfig.userEmail = email;
+      await ApiConfig.updateLocalProfile(name: name, phone: phone);
+    } catch (e) {
+      debugPrint('fetchProfile skipped: $e');
+    }
+  }
+
+  static Future<bool> updateProfile({
+    required String name,
+    required String phone,
+  }) async {
+    await ApiConfig.updateLocalProfile(name: name, phone: phone);
+    if (ApiConfig.token == null || ApiConfig.token!.isEmpty) return true;
+    try {
+      final response = await http
+          .put(
+            Uri.parse('${ApiConfig.baseUrl}/auth/profile'),
+            headers: ApiConfig.headers(),
+            body: jsonEncode({
+              'name': name,
+              'phone': phone,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('updateProfile skipped: $e');
+      return false;
     }
   }
 

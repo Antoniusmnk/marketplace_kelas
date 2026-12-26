@@ -16,11 +16,13 @@ class ApiConfig {
   static const _kUserId = 'nexa_student_user_id';
   static const _kUserName = 'nexa_student_name';
   static const _kUserEmail = 'nexa_student_email';
+  static const _kUserPhone = 'nexa_student_phone';
 
   static String? token;
   static int? userId;
   static String userName = 'Pelajar';
   static String userEmail = '';
+  static String userPhone = '';
 
   static Future<void> loadSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -28,6 +30,7 @@ class ApiConfig {
     userId = prefs.getInt(_kUserId);
     userName = prefs.getString(_kUserName) ?? 'Pelajar';
     userEmail = prefs.getString(_kUserEmail) ?? '';
+    userPhone = prefs.getString(_kUserPhone) ?? '';
   }
 
   static Future<void> saveSession({
@@ -52,11 +55,24 @@ class ApiConfig {
     userId = null;
     userName = 'Pelajar';
     userEmail = '';
+    userPhone = '';
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kToken);
     await prefs.remove(_kUserId);
     await prefs.remove(_kUserName);
     await prefs.remove(_kUserEmail);
+    await prefs.remove(_kUserPhone);
+  }
+
+  static Future<void> updateLocalProfile({
+    required String name,
+    required String phone,
+  }) async {
+    userName = name;
+    userPhone = phone;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_kUserName, name);
+    await prefs.setString(_kUserPhone, phone);
   }
 
   static Map<String, String> headers({bool withAuth = true}) {
