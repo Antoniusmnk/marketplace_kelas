@@ -25,9 +25,24 @@ class BuyNowBottomSheet extends StatelessWidget {
     );
   }
 
+  String _formatTotal(int amount) {
+    final str = amount.toString();
+    final buffer = StringBuffer();
+    for (int i = 0; i < str.length; i++) {
+      if (i > 0 && (str.length - i) % 3 == 0) {
+        buffer.write('.');
+      }
+      buffer.write(str[i]);
+    }
+    return 'Rp. $buffer';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final priceDisplay = course != null ? course!.formattedPrice : 'Rp. ---.---';
+    final cartTotal = cartCourses.fold<int>(0, (sum, item) => sum + item.price);
+    final priceDisplay = course != null
+        ? course!.formattedPrice
+        : (cartCourses.isNotEmpty ? _formatTotal(cartTotal) : 'Rp. ---.---');
 
     return SafeArea(
       top: false,
