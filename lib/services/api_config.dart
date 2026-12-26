@@ -17,12 +17,18 @@ class ApiConfig {
   static const _kUserName = 'nexa_student_name';
   static const _kUserEmail = 'nexa_student_email';
   static const _kUserPhone = 'nexa_student_phone';
+  static const _kUserAvatarPath = 'nexa_student_avatar_path';
+  static const _kUserAvatarUrl = 'nexa_student_avatar_url';
+
+  static final ValueNotifier<int> profileRevision = ValueNotifier<int>(0);
 
   static String? token;
   static int? userId;
   static String userName = 'Pelajar';
   static String userEmail = '';
   static String userPhone = '';
+  static String userAvatarPath = '';
+  static String userAvatarUrl = '';
 
   static Future<void> loadSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -31,6 +37,8 @@ class ApiConfig {
     userName = prefs.getString(_kUserName) ?? 'Pelajar';
     userEmail = prefs.getString(_kUserEmail) ?? '';
     userPhone = prefs.getString(_kUserPhone) ?? '';
+    userAvatarPath = prefs.getString(_kUserAvatarPath) ?? '';
+    userAvatarUrl = prefs.getString(_kUserAvatarUrl) ?? '';
   }
 
   static Future<void> saveSession({
@@ -56,23 +64,39 @@ class ApiConfig {
     userName = 'Pelajar';
     userEmail = '';
     userPhone = '';
+    userAvatarPath = '';
+    userAvatarUrl = '';
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kToken);
     await prefs.remove(_kUserId);
     await prefs.remove(_kUserName);
     await prefs.remove(_kUserEmail);
     await prefs.remove(_kUserPhone);
+    await prefs.remove(_kUserAvatarPath);
+    await prefs.remove(_kUserAvatarUrl);
+    profileRevision.value++;
   }
 
   static Future<void> updateLocalProfile({
     required String name,
     required String phone,
+    String? avatarPath,
+    String? avatarUrl,
   }) async {
     userName = name;
     userPhone = phone;
+    if (avatarPath != null) userAvatarPath = avatarPath;
+    if (avatarUrl != null) userAvatarUrl = avatarUrl;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kUserName, name);
     await prefs.setString(_kUserPhone, phone);
+    if (avatarPath != null) {
+      await prefs.setString(_kUserAvatarPath, avatarPath);
+    }
+    if (avatarUrl != null) {
+      await prefs.setString(_kUserAvatarUrl, avatarUrl);
+    }
+    profileRevision.value++;
   }
 
   static Map<String, String> headers({bool withAuth = true}) {

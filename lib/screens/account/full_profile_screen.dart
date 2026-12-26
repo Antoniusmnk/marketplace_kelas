@@ -1,7 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_config.dart';
-import '../../services/nexa_api_service.dart';
+import 'edit_profile_screen.dart';
 
 class FullProfileScreen extends StatefulWidget {
   final Function(int)? onNavigateTab;
@@ -31,15 +32,11 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
   static const Color _labelGrey = Color(0xFF757575);
   static const Color _dividerColor = Color(0xFFEEEEEE);
 
-  bool _isEditing = false;
-  bool _isSaving = false;
   late String _savedName;
   late String _savedPhone;
   late String _savedEmail;
-
-  late final TextEditingController _nameController;
-  late final TextEditingController _phoneController;
-  late final TextEditingController _emailController;
+  String? _avatarPath;
+  String? _avatarUrl;
 
   @override
   void initState() {
@@ -59,18 +56,10 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
         : (ApiConfig.userEmail.isNotEmpty
             ? ApiConfig.userEmail
             : 'Budiono@gmail.com');
-
-    _nameController = TextEditingController(text: _savedName);
-    _phoneController = TextEditingController(text: _savedPhone);
-    _emailController = TextEditingController(text: _savedEmail);
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _emailController.dispose();
-    super.dispose();
+    _avatarPath =
+        ApiConfig.userAvatarPath.isNotEmpty ? ApiConfig.userAvatarPath : null;
+    _avatarUrl =
+        ApiConfig.userAvatarUrl.isNotEmpty ? ApiConfig.userAvatarUrl : null;
   }
 
   String _initials(String name) {
@@ -84,33 +73,29 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  Future<void> _saveProfile() async {
-    if (_isSaving) return;
-    final newName = _nameController.text.trim();
-    final newPhone = _phoneController.text.trim();
-
-    if (newName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Nama lengkap tidak boleh kosong.',
-            style: TextStyle(fontFamily: 'Poppins'),
-          ),
-          duration: Duration(seconds: 2),
+  Future<void> _openEditProfile() async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(
+          initialName: _savedName,
+          initialPhone: _savedPhone,
+          initialEmail: _savedEmail,
+          initialAvatarPath: _avatarPath,
+          initialAvatarUrl: _avatarUrl,
         ),
-      );
-      return;
-    }
+      ),
+    );
 
-    setState(() => _isSaving = true);
-    await NexaApiService.updateProfile(name: newName, phone: newPhone);
-    if (!mounted) return;
+    if (result == null || !mounted) return;
 
     setState(() {
-      _savedName = newName;
-      _savedPhone = newPhone;
-      _isEditing = false;
-      _isSaving = false;
+      _savedName = (result['name'] as String?) ?? _savedName;
+      _savedPhone = (result['phone'] as String?) ?? _savedPhone;
+      final newPath = result['avatarPath'] as String?;
+      final newUrl = result['avatarUrl'] as String?;
+      if (newPath != null && newPath.isNotEmpty) _avatarPath = newPath;
+      if (newUrl != null && newUrl.isNotEmpty) _avatarUrl = newUrl;
     });
 
     widget.onProfileUpdated?.call(_savedName, _savedPhone);
@@ -123,6 +108,49 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
         ),
         duration: Duration(seconds: 2),
       ),
+    );
+  }
+
+  Widget _buildProfileAvatar() {
+    final hasFile =
+        _avatarPath != null &&
+        _avatarPath!.isNotEmpty &&
+        File(_avatarPath!).existsSync();
+    final hasUrl = _avatarUrl != null && _avatarUrl!.isNotEmpty;
+
+    Widget fallback() => Center(
+          child: Text(
+            _initials(_savedName),
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: primaryColor,
+              fontFamily: 'Poppins',
+            ),
+          ),
+        );
+
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: const BoxDecoration(
+        color: _blushBg,
+        shape: BoxShape.circle,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: hasFile
+          ? Image.file(
+              File(_avatarPath!),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => fallback(),
+            )
+          : hasUrl
+              ? Image.network(
+                  _avatarUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => fallback(),
+                )
+              : fallback(),
     );
   }
 
@@ -161,18 +189,10 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                       size: 22,
                     ),
                     onPressed: () {
-                      if (_isEditing) {
-                        setState(() {
-                          _nameController.text = _savedName;
-                          _phoneController.text = _savedPhone;
-                          _isEditing = false;
-                        });
-                      } else {
-                        Navigator.pop(context, {
-                          'name': _savedName,
-                          'phone': _savedPhone,
-                        });
-                      }
+                      Navigator.pop(context, {
+                        'name': _savedName,
+                        'phone': _savedPhone,
+                      });
                     },
                   ),
                   const SizedBox(width: 4),
@@ -197,28 +217,11 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Avatar Inisial Blush, Nama & Badge Pelajar
+                    // Avatar Inisial/Foto, Nama & Badge Pelajar
                     Center(
                       child: Column(
                         children: [
-                          Container(
-                            width: 88,
-                            height: 88,
-                            decoration: const BoxDecoration(
-                              color: _blushBg,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _initials(_savedName),
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: primaryColor,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ),
+                          _buildProfileAvatar(),
                           const SizedBox(height: 16),
                           Text(
                             _savedName,
@@ -276,8 +279,7 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                         children: [
                           _buildCardRow(
                             label: 'Nama lengkap',
-                            controller: _nameController,
-                            isEditable: true,
+                            value: _savedName,
                           ),
                           const Divider(
                             height: 24,
@@ -286,9 +288,7 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                           ),
                           _buildCardRow(
                             label: 'No. HP',
-                            controller: _phoneController,
-                            isEditable: true,
-                            keyboardType: TextInputType.phone,
+                            value: _savedPhone,
                           ),
                           const Divider(
                             height: 24,
@@ -297,8 +297,7 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
                           ),
                           _buildCardRow(
                             label: 'Email',
-                            controller: _emailController,
-                            isEditable: false,
+                            value: _savedEmail,
                           ),
                         ],
                       ),
@@ -308,10 +307,32 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
               ),
             ),
 
-            // 3. Tombol Aksi Bawah di atas Navbar
+            // 3. Tombol Edit Profil di atas Navbar
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: _buildActionButtons(),
+              child: SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: _openEditProfile,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryColor,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: const Text(
+                    'Edit Profil',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -323,12 +344,8 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
 
   Widget _buildCardRow({
     required String label,
-    required TextEditingController controller,
-    bool isEditable = false,
-    TextInputType keyboardType = TextInputType.text,
+    required String value,
   }) {
-    final bool canEditThisField = _isEditing && isEditable;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -342,142 +359,13 @@ class _FullProfileScreenState extends State<FullProfileScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        if (canEditThisField)
-          TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: _textDark,
-              fontFamily: 'Poppins',
-            ),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Color(0xFFE0E0E0)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: primaryColor, width: 1.4),
-              ),
-            ),
-          )
-        else
-          Text(
-            controller.text.isEmpty ? '-' : controller.text,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: _textDark,
-              fontFamily: 'Poppins',
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons() {
-    if (!_isEditing) {
-      return SizedBox(
-        width: double.infinity,
-        height: 50,
-        child: ElevatedButton(
-          onPressed: () {
-            setState(() {
-              _nameController.text = _savedName;
-              _phoneController.text = _savedPhone;
-              _isEditing = true;
-            });
-          },
-          style: ElevatedButton.styleFrom(
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: const Text(
-            'Edit Profil',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              fontFamily: 'Poppins',
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: SizedBox(
-            height: 50,
-            child: OutlinedButton(
-              onPressed: _isSaving
-                  ? null
-                  : () {
-                      setState(() {
-                        _nameController.text = _savedName;
-                        _phoneController.text = _savedPhone;
-                        _isEditing = false;
-                      });
-                    },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: primaryColor,
-                side: const BorderSide(color: primaryColor, width: 1.4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text(
-                'Batal',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'Poppins',
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: SizedBox(
-            height: 50,
-            child: ElevatedButton(
-              onPressed: _isSaving ? null : _saveProfile,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primaryColor,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: _isSaving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Text(
-                      'Simpan',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'Poppins',
-                      ),
-                    ),
-            ),
+        Text(
+          value.isEmpty ? '-' : value,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: _textDark,
+            fontFamily: 'Poppins',
           ),
         ),
       ],

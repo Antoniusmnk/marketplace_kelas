@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/api_config.dart';
@@ -96,21 +97,50 @@ class _AccountScreenState extends State<AccountScreen> {
                     Center(
                       child: Column(
                         children: [
-                          // Avatar Maroon Border
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: primaryColor, width: 3.5),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.person_outline_rounded,
-                                size: 44,
-                                color: primaryColor,
-                              ),
-                            ),
+                          // Avatar Maroon Border (menampilkan foto profil jika ada)
+                          ValueListenableBuilder<int>(
+                            valueListenable: ApiConfig.profileRevision,
+                            builder: (context, _, _) {
+                              final avatarPath = ApiConfig.userAvatarPath;
+                              final avatarUrl = ApiConfig.userAvatarUrl;
+                              final hasFile = avatarPath.isNotEmpty &&
+                                  File(avatarPath).existsSync();
+                              final hasUrl = avatarUrl.isNotEmpty;
+                              return Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border:
+                                      Border.all(color: primaryColor, width: 3.5),
+                                ),
+                                child: ClipOval(
+                                  child: hasFile
+                                      ? Image.file(File(avatarPath),
+                                          fit: BoxFit.cover)
+                                      : hasUrl
+                                          ? Image.network(
+                                              avatarUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, _, _) =>
+                                                  const Center(
+                                                child: Icon(
+                                                  Icons.person_outline_rounded,
+                                                  size: 44,
+                                                  color: primaryColor,
+                                                ),
+                                              ),
+                                            )
+                                          : const Center(
+                                              child: Icon(
+                                                Icons.person_outline_rounded,
+                                                size: 44,
+                                                color: primaryColor,
+                                              ),
+                                            ),
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(height: 12),
 

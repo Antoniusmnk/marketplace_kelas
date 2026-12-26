@@ -53,8 +53,13 @@ class NexaApiService {
       final name = (user['name'] as String?) ?? ApiConfig.userName;
       final phone = (user['phone'] as String?) ?? ApiConfig.userPhone;
       final email = (user['email'] as String?) ?? ApiConfig.userEmail;
+      final avatar = user['avatar'] as String?;
       ApiConfig.userEmail = email;
-      await ApiConfig.updateLocalProfile(name: name, phone: phone);
+      await ApiConfig.updateLocalProfile(
+        name: name,
+        phone: phone,
+        avatarUrl: avatar,
+      );
     } catch (e) {
       debugPrint('fetchProfile skipped: $e');
     }
@@ -63,10 +68,44 @@ class NexaApiService {
   static Future<bool> updateProfile({
     required String name,
     required String phone,
+    String? avatarPath,
   }) async {
-    await ApiConfig.updateLocalProfile(name: name, phone: phone);
+    await ApiConfig.updateLocalProfile(
+      name: name,
+      phone: phone,
+      avatarPath: avatarPath,
+    );
     if (ApiConfig.token == null || ApiConfig.token!.isEmpty) return true;
     try {
+      if (avatarPath != null && avatarPath.isNotEmpty) {
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse('${ApiConfig.baseUrl}/auth/profile'),
+        );
+        request.headers['Accept'] = 'application/json';
+        request.headers['Authorization'] = 'Bearer ${ApiConfig.token}';
+        request.fields['name'] = name;
+        request.fields['phone'] = phone;
+        request.files
+            .add(await http.MultipartFile.fromPath('avatar', avatarPath));
+        final streamed =
+            await request.send().timeout(const Duration(seconds: 20));
+        final rawBody = await streamed.stream.bytesToString();
+        if (streamed.statusCode == 200) {
+          final decoded = jsonDecode(rawBody) as Map<String, dynamic>;
+          final user = decoded['user'] as Map<String, dynamic>?;
+          final avatarUrl = user?['avatar'] as String?;
+          await ApiConfig.updateLocalProfile(
+            name: name,
+            phone: phone,
+            avatarPath: avatarPath,
+            avatarUrl: avatarUrl,
+          );
+          return true;
+        }
+        return false;
+      }
+
       final response = await http
           .put(
             Uri.parse('${ApiConfig.baseUrl}/auth/profile'),
