@@ -72,7 +72,13 @@ class _HomeScreenState extends State<HomeScreen> {
     } else if (_currentBottomIndex == 2) {
       bodyContent = const CourseScreen();
     } else if (_currentBottomIndex == 3) {
-      bodyContent = const PurchaseScreen();
+      bodyContent = PurchaseScreen(
+        onNavigateTab: (targetIndex) {
+          setState(() {
+            _currentBottomIndex = targetIndex;
+          });
+        },
+      );
     } else if (_currentBottomIndex == 4) {
       bodyContent = AccountScreen(
         onNavigateTab: (targetIndex) {

@@ -6,10 +6,14 @@ import '../../services/nexa_api_service.dart';
 import '../../widgets/course_thumbnail.dart';
 import '../courses/course_detail_screen.dart';
 import '../courses/widgets/buy_now_bottom_sheet.dart';
+import 'popular_courses_screen.dart';
 import 'purchase_history_screen.dart';
+import 'search_screen.dart';
 
 class PurchaseScreen extends StatefulWidget {
-  const PurchaseScreen({super.key});
+  final Function(int)? onNavigateTab;
+
+  const PurchaseScreen({super.key, this.onNavigateTab});
 
   @override
   State<PurchaseScreen> createState() => _PurchaseScreenState();
@@ -17,24 +21,71 @@ class PurchaseScreen extends StatefulWidget {
 
 class _PurchaseScreenState extends State<PurchaseScreen> {
   static const Color primaryColor = Color(0xFF800E13);
+  static const Color _pageBg = Color(0xFFF7F5F5);
+  static const Color _textDark = Color(0xFF1F1F1F);
+  static const Color _mutedText = Color(0xFF6B7280);
 
-  final popularBanners = const [
+  static const List<Map<String, String>> _popularBanners = [
     {
-      'title': 'Privat Matematika Profesional',
+      'title': 'Les Privat Matematika',
+      'author': 'Eduosmo',
+      'category': 'Akademik',
+      'price': '150000',
+      'rating': '4.9',
       'image': 'assets/images/banner_kursus_matematika.png',
-      'id': 'matematika_profesional',
     },
     {
-      'title': 'Kimia Versi Mudah Paham',
+      'title': 'Kursus Kimia',
+      'author': 'Kimia Mudah Paham',
+      'category': 'Akademik',
+      'price': '135000',
+      'rating': '4.8',
       'image': 'assets/images/banner_kursus_kimia.png',
-      'id': 'kimia_mudah_paham',
     },
     {
       'title': 'Kursus Bahasa Inggris',
+      'author': 'Globe Speak',
+      'category': 'Akademik',
+      'price': '145000',
+      'rating': '4.8',
       'image': 'assets/images/banner_kursus_inggris.png',
-      'id': 'kursus_bahasa_inggris',
     },
   ];
+
+  void _goToSearch() {
+    if (widget.onNavigateTab != null) {
+      widget.onNavigateTab!(1);
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SearchScreen()),
+      );
+    }
+  }
+
+  void _openHistory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const PurchaseHistoryScreen(),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _openPopularAll() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PopularCoursesScreen(
+          onNavigateTab: widget.onNavigateTab,
+        ),
+      ),
+    ).then((_) {
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,221 +97,416 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
       ),
     );
 
+    final topPadding = MediaQuery.of(context).padding.top;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
+      backgroundColor: _pageBg,
       body: SafeArea(
         top: false,
-        child: Column(
-          children: [
-            // 1. Header Marun Polos (Top Rounded)
-            Container(
-              width: double.infinity,
-              height: MediaQuery.of(context).padding.top + 45,
-              decoration: const BoxDecoration(
-                color: primaryColor,
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-              ),
-            ),
-
-            // 2. Konten Halaman Pembelian
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 18),
-
-                    // Tombol Kapsul Riwayat Pembelian (Pinkish/Cream dengan Border & Arrow)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 1. Header Marun + Kartu Mengambang Riwayat Pembelian
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.fromLTRB(20, topPadding + 16, 20, 62),
+                    decoration: const BoxDecoration(
+                      color: primaryColor,
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(28),
+                        bottomRight: Radius.circular(28),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Pembelian',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          cartCourses.isEmpty
+                              ? 'Keranjangmu menunggu diisi'
+                              : '${cartCourses.length} kursus di keranjangmu',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, topPadding + 86, 20, 0),
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      elevation: 0,
                       child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const PurchaseHistoryScreen(),
-                            ),
-                          ).then((_) {
-                            if (mounted) setState(() {});
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(12),
+                        onTap: _openHistory,
+                        borderRadius: BorderRadius.circular(18),
                         child: Container(
+                          width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
+                            horizontal: 20,
+                            vertical: 16,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE4C4C6), // Warna pinkish muda lembut
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color(0xFF222222),
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Image.asset(
-                                'assets/images/icon_history_book.png',
-                                width: 26,
-                                height: 26,
-                                fit: BoxFit.contain,
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
                               ),
-                              const SizedBox(width: 14),
-                              const Expanded(
-                                child: Text(
-                                  'Riwayat Pembelian',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
-                                    fontFamily: 'Poppins',
-                                  ),
+                            ],
+                          ),
+                          child: const Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Riwayat Pembelian',
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: _textDark,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                    SizedBox(height: 2),
+                                    Text(
+                                      'Lihat transaksi sebelumnya',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: _mutedText,
+                                        fontFamily: 'Poppins',
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                color: Colors.black87,
-                                size: 22,
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: primaryColor,
+                                size: 24,
                               ),
                             ],
                           ),
                         ),
                       ),
                     ),
+                  ),
+                ],
+              ),
 
-                    const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-                    // Seksi Keranjang
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        'Keranjang',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                          fontFamily: 'Poppins',
+              // 2. Seksi Keranjang
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'Keranjang',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _textDark,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 14),
+
+              if (cartCourses.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 30,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
                         ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Keranjangmu masih kosong',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: _textDark,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Yuk, temukan kursus yang kamu suka',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: _mutedText,
+                            fontFamily: 'Poppins',
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: _goToSearch,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 12,
+                            ),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text(
+                            'Cari kursus',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  itemCount: cartCourses.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) =>
+                      _buildCartItem(cartCourses[index]),
+                ),
+
+              const SizedBox(height: 28),
+
+              // 3. Seksi Sering Dibeli + Lihat semua
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Sering Dibeli',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: _textDark,
+                        fontFamily: 'Poppins',
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    // Konten Keranjang (Empty State atau Daftar Kursus di Keranjang)
-                    if (cartCourses.isEmpty)
-                      Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Image.asset(
-                              'assets/images/icon_cart_empty.png',
-                              width: 50,
-                              height: 48,
-                              fit: BoxFit.contain,
-                            ),
-                            const SizedBox(height: 12),
-                            const Text(
-                              'Belum ada kursus dikeranjang',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF777777),
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ],
+                    InkWell(
+                      onTap: _openPopularAll,
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
                         ),
-                      )
-                    else
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        itemCount: cartCourses.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 16),
-                        itemBuilder: (context, index) {
-                          final item = cartCourses[index];
-                          return _buildCartItem(item);
-                        },
-                      ),
-
-                    const SizedBox(height: 36),
-
-                    // Seksi Produk Populer Yang Sering Dibeli
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        'Produk Populer Yang Sering Dibeli',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // Banner Slider Horizontal dari MySQL
-                    if (allCourses.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          'Belum ada kursus tersedia.',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF666666), fontFamily: 'Poppins'),
-                        ),
-                      )
-                    else
-                      SizedBox(
-                        height: 148,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          itemCount: allCourses.take(5).length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(width: 14),
-                          itemBuilder: (context, index) {
-                            final course = allCourses[index];
-                            return InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => CourseDetailScreen(course: course),
-                                  ),
-                                ).then((_) {
-                                  if (mounted) setState(() {});
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: CourseThumbnail(
-                                  thumbnailUrl: course.thumbnailUrl,
-                                  thumbnailAsset: course.thumbnailAsset,
-                                  width: 220,
-                                  height: 148,
-                                ),
-                              ),
-                            );
-                          },
+                          'Lihat semua',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: primaryColor,
+                            fontFamily: 'Poppins',
+                          ),
                         ),
                       ),
-
-                    const SizedBox(height: 40),
+                    ),
                   ],
                 ),
               ),
-            ),
-          ],
+
+              const SizedBox(height: 14),
+
+              // Slider Kartu Kursus Sering Dibeli (MySQL atau aset bawaan)
+              SizedBox(
+                height: 196,
+                child: allCourses.isNotEmpty
+                    ? ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: allCourses.take(5).length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 14),
+                        itemBuilder: (context, index) {
+                          final course = allCourses[index];
+                          return _buildPopularCourseCard(
+                            title: course.title,
+                            instructor: course.instructor,
+                            thumbnail: CourseThumbnail(
+                              thumbnailUrl: course.thumbnailUrl,
+                              thumbnailAsset: course.thumbnailAsset,
+                              width: 224,
+                              height: 112,
+                            ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      CourseDetailScreen(course: course),
+                                ),
+                              ).then((_) {
+                                if (mounted) setState(() {});
+                              });
+                            },
+                          );
+                        },
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        itemCount: _popularBanners.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 14),
+                        itemBuilder: (context, index) {
+                          final item = _popularBanners[index];
+                          final course = findOrCreateCourse(
+                            item,
+                            item['category'] ?? 'Akademik',
+                          );
+                          return _buildPopularCourseCard(
+                            title: item['title'] ?? course.title,
+                            instructor: item['author'] ?? course.instructor,
+                            thumbnail: Image.asset(
+                              item['image']!,
+                              width: 224,
+                              height: 112,
+                              fit: BoxFit.cover,
+                            ),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      CourseDetailScreen(course: course),
+                                ),
+                              ).then((_) {
+                                if (mounted) setState(() {});
+                              });
+                            },
+                          );
+                        },
+                      ),
+              ),
+
+              const SizedBox(height: 32),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPopularCourseCard({
+    required String title,
+    required String instructor,
+    required Widget thumbnail,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      width: 224,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 224,
+                height: 112,
+                child: thumbnail,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _textDark,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      instructor,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: _mutedText,
+                        fontFamily: 'Poppins',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -268,171 +514,169 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
 
   // --- Widget Kartu Kursus di Keranjang ---
   Widget _buildCartItem(CourseModel course) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Thumbnail Kursus
-        InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CourseDetailScreen(course: course),
-              ),
-            ).then((_) {
-              if (mounted) setState(() {});
-            });
-          },
-          borderRadius: BorderRadius.circular(10),
-          child: ClipRRect(
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CourseDetailScreen(course: course),
+                ),
+              ).then((_) {
+                if (mounted) setState(() {});
+              });
+            },
             borderRadius: BorderRadius.circular(10),
-            child: CourseThumbnail(
-              thumbnailUrl: course.thumbnailUrl,
-              thumbnailAsset: course.thumbnailAsset,
-              width: 90,
-              height: 90,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: CourseThumbnail(
+                thumbnailUrl: course.thumbnailUrl,
+                thumbnailAsset: course.thumbnailAsset,
+                width: 86,
+                height: 86,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-
-        // Detail Kursus & Aksi
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Judul Kursus
-              InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CourseDetailScreen(course: course),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CourseDetailScreen(course: course),
+                      ),
+                    ).then((_) {
+                      if (mounted) setState(() {});
+                    });
+                  },
+                  child: Text(
+                    course.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: _textDark,
+                      fontFamily: 'Poppins',
                     ),
-                  ).then((_) {
-                    if (mounted) setState(() {});
-                  });
-                },
-                child: Text(
-                  course.title,
-                  maxLines: 2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  course.instructor,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    fontSize: 12.5,
+                    color: _mutedText,
                     fontFamily: 'Poppins',
                   ),
                 ),
-              ),
-              const SizedBox(height: 2),
-
-              // Instruktur / Pembuat
-              Text(
-                course.instructor,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF888888),
-                  fontFamily: 'Poppins',
-                ),
-              ),
-              const SizedBox(height: 4),
-
-              // Rating Bintang
-              _buildRatingStars(course.rating),
-              const SizedBox(height: 6),
-
-              // Baris Harga, Tombol Hapus (Trash), dan Tombol Beli Sekarang
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Harga
-                  Flexible(
-                    child: Text(
-                      course.formattedPrice,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                        fontFamily: 'Poppins',
+                const SizedBox(height: 4),
+                _buildRatingStars(course.rating),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        course.formattedPrice,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: _textDark,
+                          fontFamily: 'Poppins',
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Aksi: Icon Sampah & Tombol Beli Sekarang
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Tombol Sampah (Hapus dari Keranjang)
-                      InkWell(
-                        onTap: () {
-                          setState(() {
-                            NexaApiService.syncRemoveFromCart(course);
-                          });
-                        },
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4.0),
-                          child: Image.asset(
-                            'assets/images/icon_trash.png',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => const Icon(
-                              Icons.delete_outline,
-                              color: primaryColor,
-                              size: 24,
+                    const SizedBox(width: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: () {
+                            setState(() {
+                              NexaApiService.syncRemoveFromCart(course);
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: Image.asset(
+                              'assets/images/icon_trash.png',
+                              width: 22,
+                              height: 22,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.delete_outline,
+                                color: primaryColor,
+                                size: 22,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-
-                      // Tombol Beli Sekarang (Pill Marun)
-                      ElevatedButton(
-                        onPressed: () {
-                          BuyNowBottomSheet.show(context, course: course).then((_) {
-                            if (mounted) setState(() {});
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 0,
+                        const SizedBox(width: 6),
+                        ElevatedButton(
+                          onPressed: () {
+                            BuyNowBottomSheet.show(context, course: course)
+                                .then((_) {
+                              if (mounted) setState(() {});
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primaryColor,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 0,
+                            ),
+                            minimumSize: const Size(0, 34),
+                            shape: const StadiumBorder(),
                           ),
-                          minimumSize: const Size(0, 34),
-                          shape: const StadiumBorder(),
-                        ),
-                        child: const Text(
-                          'Beli Sekarang',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Poppins',
+                          child: const Text(
+                            'Beli Sekarang',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  // --- Widget Bintang Rating ---
   Widget _buildRatingStars(double rating) {
     final fullStars = rating.floor();
     return Row(
